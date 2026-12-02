@@ -1,0 +1,1875 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ISC2 CC JSON Practice Exam &amp; Review Exporter</title>
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Inter Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace'],
+          },
+          colors: {
+            brand: {
+              50: '#f0fdf4',
+              100: '#dcfce7',
+              500: '#22c55e',
+              600: '#16a34a',
+              700: '#15803d',
+              800: '#166534',
+              900: '#14532d',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    html {
+      scroll-behavior: smooth;
+    }
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    @media print {
+      .no-print {
+        display: none !important;
+      }
+      body {
+        background-color: #ffffff !important;
+      }
+      #results-dashboard {
+        box-shadow: none !important;
+        border: 1px solid #cbd5e1 !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-emerald-100 selection:text-emerald-900">
+
+  <!-- Sticky Top Exam & Tool Bar -->
+  <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-xs no-print">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <!-- Brand & Progress -->
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-slate-900 text-emerald-400 flex items-center justify-center font-extrabold text-sm tracking-tight shadow-xs">
+          CC
+        </div>
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="text-xs font-bold uppercase tracking-wider text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md">
+              JSON Practice Exam
+            </span>
+            <span id="bank-meta-label" class="text-xs font-medium text-slate-500">
+              20 Questions Loaded
+            </span>
+          </div>
+          <div class="text-xs sm:text-sm font-semibold text-slate-800 mt-0.5">
+            Answered: <span id="answered-count" class="text-emerald-700 font-bold">0</span> / <span id="total-q-count-header" class="font-bold">20</span>
+            <span class="mx-1.5 text-slate-300">|</span>
+            Flagged: <span id="flagged-count" class="text-amber-600 font-bold">0</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Controls: JSON Bank Drawer, Timer, Submit -->
+      <div class="flex items-center gap-2 sm:gap-2.5 flex-wrap">
+        <!-- Import / Edit JSON Button -->
+        <button
+          type="button"
+          onclick="openJsonDrawer()"
+          class="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold px-3 py-2 rounded-xl bg-slate-100 text-slate-800 hover:bg-slate-200 border border-slate-300 transition"
+        >
+          <svg class="w-4 h-4 text-slate-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+          </svg>
+          <span>Import / Edit JSON</span>
+        </button>
+
+        <!-- Timer Box -->
+        <div class="flex items-center gap-1.5 bg-slate-100 border border-slate-200 rounded-xl px-2.5 py-1.5">
+          <svg class="w-4 h-4 text-slate-600 hidden sm:block" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          <span id="timer-display" class="font-mono text-xs sm:text-sm font-bold text-slate-800 tabular-nums">60:00</span>
+          <button
+            id="timer-toggle-btn"
+            type="button"
+            onclick="toggleTimer()"
+            class="text-xs font-semibold px-2 py-1 rounded-lg bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 transition"
+          >
+            Start
+          </button>
+          <button
+            id="timer-reset-btn"
+            type="button"
+            onclick="resetTimer()"
+            class="text-xs font-medium px-1.5 py-1 rounded-lg text-slate-500 hover:text-slate-800 hover:bg-slate-200/70 transition"
+            title="Reset Timer to 60:00"
+          >
+            Reset
+          </button>
+        </div>
+
+        <!-- Jump Unanswered -->
+        <button
+          id="jump-unanswered-btn"
+          type="button"
+          onclick="jumpToNextUnanswered()"
+          class="hidden lg:inline-flex items-center gap-1 text-xs font-semibold px-3 py-2 rounded-xl bg-white text-slate-700 hover:bg-slate-50 border border-slate-300 transition"
+        >
+          <span>Next Unanswered</span>
+          <span>&darr;</span>
+        </button>
+
+        <!-- Submit / View Score -->
+        <button
+          id="top-submit-btn"
+          type="button"
+          onclick="handleSubmitClick()"
+          class="text-xs sm:text-sm font-bold px-3.5 py-2 rounded-xl bg-emerald-600 text-white hover:bg-emerald-700 shadow-xs active:scale-95 transition"
+        >
+          Submit Exam
+        </button>
+      </div>
+    </div>
+
+    <!-- Progress Bar -->
+    <div class="w-full h-1 bg-slate-100">
+      <div id="progress-bar" class="h-full bg-emerald-600 transition-all duration-300" style="width: 0%"></div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+
+    <!-- Hero & Exam Instructions Card -->
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-xs p-6 sm:p-7 mb-6 no-print">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div>
+          <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+            ISC2 CC JSON Practice Exam &amp; Review Exporter
+          </h1>
+          <p class="text-sm sm:text-base text-slate-600 font-medium mt-1.5">
+            <span id="hero-q-count">20</span> Multiple-Choice Questions &bull; 60-Minute Optional Timer &bull; 70% Passing Benchmark &bull; Custom JSON Import &amp; Wrong-Answer Extraction
+          </p>
+        </div>
+
+        <div class="flex items-center gap-2.5 flex-wrap">
+          <button
+            type="button"
+            onclick="openJsonDrawer()"
+            class="text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100 transition"
+          >
+            Load / Edit JSON Bank
+          </button>
+          <button
+            type="button"
+            onclick="openResetModal()"
+            class="text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-xl bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 transition"
+          >
+            Reset Answers
+          </button>
+        </div>
+      </div>
+
+      <div class="mt-4 pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm text-slate-600">
+        <p>
+          Answer all questions using the radio buttons first. Answers and explanations stay hidden until you click <strong>Submit &amp; Grade Exam</strong>.
+        </p>
+        <button
+          type="button"
+          onclick="jumpToNextUnanswered()"
+          class="lg:hidden font-semibold text-emerald-700 hover:text-emerald-800"
+        >
+          Jump to Next Unanswered &rarr;
+        </button>
+      </div>
+    </section>
+
+    <!-- Results Dashboard & Wrong-Answer Extraction Suite (Hidden until Submitted) -->
+    <section id="results-dashboard" class="hidden mb-8 bg-white rounded-2xl border-2 border-slate-900 shadow-lg overflow-hidden">
+      <div class="bg-slate-900 text-white px-6 py-5 flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-wider text-emerald-400">Exam Evaluation &amp; Study Pack</span>
+          <h2 class="text-xl sm:text-2xl font-extrabold mt-0.5">Results, Weak Domains &amp; Wrong-Answer Extractor</h2>
+        </div>
+        <div class="flex items-center gap-2.5 flex-wrap no-print">
+          <span id="pass-fail-badge" class="px-3.5 py-1.5 rounded-xl text-sm font-extrabold uppercase tracking-wide">
+            PASS
+          </span>
+          <button
+            type="button"
+            onclick="openResetModal()"
+            class="text-xs font-semibold px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white border border-white/20 transition"
+          >
+            Retake Exam
+          </button>
+        </div>
+      </div>
+
+      <div class="p-6 sm:p-8">
+        <!-- Summary Cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+          <div class="bg-slate-50 rounded-2xl border border-slate-200 p-5">
+            <div class="text-xs font-semibold uppercase tracking-wider text-slate-500">Overall Score</div>
+            <div class="mt-2 flex items-baseline gap-2">
+              <span id="final-score-fraction" class="text-3xl font-extrabold text-slate-900">0 / 20</span>
+              <span id="final-score-percent" class="text-lg font-bold text-emerald-700">(0%)</span>
+            </div>
+            <div class="text-xs text-slate-500 mt-1">Target Benchmark: 70%</div>
+          </div>
+
+          <div class="bg-slate-50 rounded-2xl border border-slate-200 p-5">
+            <div class="text-xs font-semibold uppercase tracking-wider text-slate-500">Wrong / Unanswered</div>
+            <div class="mt-2 flex items-baseline gap-2">
+              <span id="wrong-count-stat" class="text-3xl font-extrabold text-rose-600">0</span>
+              <span class="text-xs font-semibold text-slate-500">items to review</span>
+            </div>
+            <div id="correct-count-stat" class="text-xs text-emerald-700 font-medium mt-1">0 correct</div>
+          </div>
+
+          <div class="bg-slate-50 rounded-2xl border border-slate-200 p-5">
+            <div class="text-xs font-semibold uppercase tracking-wider text-slate-500">Readiness Tier</div>
+            <div id="readiness-tier-label" class="mt-2 text-lg font-extrabold text-slate-900">
+              Evaluating...
+            </div>
+            <p id="readiness-tier-desc" class="text-xs text-slate-600 mt-1">
+              Based on overall accuracy.
+            </p>
+          </div>
+
+          <div class="bg-slate-50 rounded-2xl border border-slate-200 p-5">
+            <div class="text-xs font-semibold uppercase tracking-wider text-slate-500">Time &amp; Completion</div>
+            <div id="completion-stat" class="mt-2 text-lg font-extrabold text-slate-900">
+              0 / 20 Answered
+            </div>
+            <div id="time-elapsed-stat" class="text-xs text-slate-600 mt-1">
+              Untimed session
+            </div>
+          </div>
+        </div>
+
+        <!-- Extract / Export Wrong Answers & Study Summary Box -->
+        <div class="bg-rose-50/70 border border-rose-200 rounded-2xl p-5 sm:p-6 mb-8 no-print">
+          <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-bold bg-rose-100 text-rose-800 border border-rose-200">
+                  Targeted Review Extractor
+                </span>
+                <span id="weak-domains-summary" class="text-xs font-semibold text-slate-700"></span>
+              </div>
+              <h3 class="text-base sm:text-lg font-extrabold text-slate-900 mt-1.5">
+                Extract Wrong Answers &amp; Study Summary for Her Review
+              </h3>
+              <p class="text-xs sm:text-sm text-slate-600 mt-0.5">
+                Copy missed questions with explanations, download a JSON drill file of only wrong/unanswered items, export a full report, or print/save as PDF.
+              </p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2.5">
+              <button
+                type="button"
+                onclick="copyWrongAnswersMarkdown()"
+                class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-bold shadow-xs transition"
+              >
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" />
+                </svg>
+                <span>Copy Wrong Answers (MD)</span>
+              </button>
+
+              <button
+                type="button"
+                onclick="downloadWrongAnswersJson()"
+                class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-bold shadow-xs transition"
+              >
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                </svg>
+                <span>Wrong Answers (.json)</span>
+              </button>
+
+              <button
+                type="button"
+                onclick="downloadFullReportMarkdown()"
+                class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 text-xs sm:text-sm font-bold transition"
+              >
+                <span>Full Report (.md)</span>
+              </button>
+
+              <button
+                type="button"
+                onclick="window.print()"
+                class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 text-xs sm:text-sm font-bold transition"
+              >
+                <span>Print / Save PDF</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Per-Domain Breakdown Table -->
+        <h3 class="text-base font-bold text-slate-900 mb-3">Domain-by-Domain Performance</h3>
+        <div class="overflow-x-auto rounded-xl border border-slate-200 mb-7">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-100 text-slate-700 text-xs font-bold uppercase tracking-wider border-b border-slate-200">
+                <th class="py-3 px-4">Domain</th>
+                <th class="py-3 px-4 text-center">Correct</th>
+                <th class="py-3 px-4 text-center">Accuracy</th>
+                <th class="py-3 px-4">Progress vs. 70%</th>
+                <th class="py-3 px-4 text-right">Focus Status</th>
+              </tr>
+            </thead>
+            <tbody id="domain-breakdown-body" class="divide-y divide-slate-200 text-sm">
+              <!-- Populated dynamically -->
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Post-Submission Review Filter Buttons -->
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-slate-200 no-print">
+          <span class="text-sm font-bold text-slate-800">Filter Question Review:</span>
+          <div class="flex flex-wrap items-center gap-1.5 bg-slate-100 p-1 rounded-xl border border-slate-200">
+            <button
+              id="filter-review-all"
+              type="button"
+              onclick="setReviewFilter('all')"
+              class="px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-2xs transition"
+            >
+              All (<span id="count-review-all">20</span>)
+            </button>
+            <button
+              id="filter-review-wrong"
+              type="button"
+              onclick="setReviewFilter('wrong')"
+              class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition"
+            >
+              Wrong / Unanswered Only (<span id="count-review-wrong">0</span>)
+            </button>
+            <button
+              id="filter-review-correct"
+              type="button"
+              onclick="setReviewFilter('correct')"
+              class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition"
+            >
+              Correct Only (<span id="count-review-correct">0</span>)
+            </button>
+            <button
+              id="filter-review-flagged"
+              type="button"
+              onclick="setReviewFilter('flagged')"
+              class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition"
+            >
+              Flagged (<span id="count-review-flagged">0</span>)
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Domain Filter Tabs -->
+    <nav aria-label="Domain filter tabs" class="mb-6 no-print">
+      <div id="domain-tabs" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+        <!-- Populated dynamically -->
+      </div>
+    </nav>
+
+    <!-- Exam Form & Questions Container -->
+    <form id="exam-form" onsubmit="event.preventDefault(); handleSubmitClick();" class="space-y-5">
+      <div id="questions-container" class="space-y-5">
+        <!-- Rendered dynamically -->
+      </div>
+
+      <!-- Bottom Submit Panel -->
+      <div id="bottom-submit-panel" class="mt-8 bg-white rounded-2xl border border-slate-200 shadow-xs p-6 flex flex-col sm:flex-row items-center justify-between gap-4 no-print">
+        <div>
+          <h3 class="text-base font-bold text-slate-900">Ready to grade your exam?</h3>
+          <p id="bottom-progress-text" class="text-sm text-slate-600 mt-0.5">
+            Answered 0 of 20 questions.
+          </p>
+        </div>
+        <div class="flex items-center gap-3 w-full sm:w-auto">
+          <button
+            type="button"
+            onclick="jumpToNextUnanswered()"
+            class="flex-1 sm:flex-initial px-4 py-3 rounded-xl border border-slate-300 text-slate-700 font-semibold text-sm hover:bg-slate-50 transition"
+          >
+            Next Unanswered
+          </button>
+          <button
+            type="submit"
+            class="flex-1 sm:flex-initial px-6 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-xs active:scale-95 transition"
+          >
+            Submit &amp; Grade Exam
+          </button>
+        </div>
+      </div>
+    </form>
+  </main>
+
+  <!-- Footer -->
+  <footer class="bg-white border-t border-slate-200 py-5 px-4 text-center text-xs text-slate-500 mt-12 no-print">
+    ISC2 CC JSON Practice Exam &amp; Review Exporter &bull; Supports custom JSON question banks &amp; wrong-answer extraction
+  </footer>
+
+  <!-- JSON Import & Editor Modal / Drawer -->
+  <div id="json-drawer" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex justify-end no-print">
+    <div class="bg-white w-full max-w-2xl h-full shadow-2xl border-l border-slate-200 flex flex-col">
+      <!-- Drawer Header -->
+      <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-wider text-emerald-700">Question Bank Manager</span>
+          <h2 class="text-lg font-extrabold text-slate-900">Import, Edit &amp; Export JSON Questions</h2>
+        </div>
+        <button
+          type="button"
+          onclick="closeJsonDrawer()"
+          class="p-2 rounded-xl text-slate-500 hover:text-slate-800 hover:bg-slate-200/70 transition"
+          aria-label="Close JSON Manager"
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Drawer Body -->
+      <div class="flex-1 overflow-y-auto p-6 space-y-5">
+        <!-- Schema Info -->
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 text-xs text-slate-700 space-y-1.5">
+          <div class="font-bold text-slate-900">Expected JSON Structure (Array of Question Objects):</div>
+          <p>
+            Each item should include <code class="bg-slate-200 px-1 py-0.5 rounded">id</code>, <code class="bg-slate-200 px-1 py-0.5 rounded">domain</code>, <code class="bg-slate-200 px-1 py-0.5 rounded">question</code>, <code class="bg-slate-200 px-1 py-0.5 rounded">options</code> (array of 4 strings), <code class="bg-slate-200 px-1 py-0.5 rounded">answer</code> (index <code class="bg-slate-200 px-1 py-0.5 rounded">0</code>–<code class="bg-slate-200 px-1 py-0.5 rounded">3</code> or letter <code class="bg-slate-200 px-1 py-0.5 rounded">"A"</code>–<code class="bg-slate-200 px-1 py-0.5 rounded">"D"</code>), and <code class="bg-slate-200 px-1 py-0.5 rounded">explanation</code>.
+          </p>
+        </div>
+
+        <!-- Drag & Drop / File Picker Zone -->
+        <div
+          id="drop-zone"
+          ondragover="handleDragOver(event)"
+          ondragleave="handleDragLeave(event)"
+          ondrop="handleFileDrop(event)"
+          class="border-2 border-dashed border-slate-300 hover:border-emerald-500 rounded-2xl p-5 text-center bg-slate-50/60 transition"
+        >
+          <input
+            id="json-file-input"
+            type="file"
+            accept=".json,application/json"
+            onchange="handleFileSelect(event)"
+            class="hidden"
+          />
+          <p class="text-sm font-bold text-slate-800">
+            Drag &amp; drop a <code class="text-emerald-700">.json</code> question file here, or
+            <button
+              type="button"
+              onclick="document.getElementById('json-file-input').click()"
+              class="text-emerald-700 underline hover:text-emerald-800 font-extrabold"
+            >
+              browse from device
+            </button>
+          </p>
+          <p class="text-xs text-slate-500 mt-1">Importing a new question bank resets current exam selections for the new set.</p>
+        </div>
+
+        <!-- Action Buttons Row -->
+        <div class="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onclick="copySampleTemplate()"
+            class="text-xs font-semibold px-3 py-2 rounded-xl bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 transition"
+          >
+            Copy Sample Template
+          </button>
+          <button
+            type="button"
+            onclick="downloadCurrentBankJson()"
+            class="text-xs font-semibold px-3 py-2 rounded-xl bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 transition"
+          >
+            Download Current Bank (.json)
+          </button>
+          <button
+            type="button"
+            onclick="restoreDefaultBank()"
+            class="text-xs font-semibold px-3 py-2 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 hover:bg-amber-100 transition"
+          >
+            Restore Default 20-Q Bank
+          </button>
+        </div>
+
+        <!-- Raw JSON Editor -->
+        <div>
+          <label for="json-editor-textarea" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-2">
+            JSON Question Bank Editor
+          </label>
+          <textarea
+            id="json-editor-textarea"
+            rows="14"
+            spellcheck="false"
+            class="w-full font-mono text-xs leading-relaxed p-4 rounded-2xl border border-slate-300 bg-slate-950 text-emerald-300 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+          ></textarea>
+        </div>
+
+        <!-- Validation Error / Status Box -->
+        <div id="json-validation-msg" class="hidden p-3.5 rounded-xl text-xs font-semibold"></div>
+      </div>
+
+      <!-- Drawer Footer -->
+      <div class="px-6 py-4 border-t border-slate-200 bg-slate-50 flex items-center justify-end gap-3">
+        <button
+          type="button"
+          onclick="closeJsonDrawer()"
+          class="px-4 py-2.5 rounded-xl border border-slate-300 text-slate-700 font-semibold text-sm hover:bg-white transition"
+        >
+          Cancel
+        </button>
+        <button
+          type="button"
+          onclick="validateAndLoadJson()"
+          class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-xs transition"
+        >
+          Validate &amp; Load JSON
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Unanswered Warning Modal -->
+  <div id="unanswered-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4 no-print">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200">
+      <h3 class="text-lg font-extrabold text-slate-900">Unanswered Questions Remaining</h3>
+      <p id="unanswered-modal-text" class="text-sm text-slate-600 mt-2">
+        Some questions have not been answered yet. Unanswered questions count as incorrect upon grading.
+      </p>
+      <div class="mt-6 flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5">
+        <button
+          type="button"
+          onclick="closeUnansweredModal(); jumpToNextUnanswered();"
+          class="px-4 py-2.5 rounded-xl border border-slate-300 text-slate-700 font-semibold text-sm hover:bg-slate-50 transition"
+        >
+          Jump to Unanswered
+        </button>
+        <button
+          type="button"
+          onclick="closeUnansweredModal(); gradeExam();"
+          class="px-4 py-2.5 rounded-xl bg-emerald-600 text-white font-bold text-sm hover:bg-emerald-700 transition"
+        >
+          Submit Anyway
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Reset Confirmation Modal -->
+  <div id="reset-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4 no-print">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200">
+      <h3 class="text-lg font-extrabold text-slate-900">Reset Current Exam Attempt?</h3>
+      <p class="text-sm text-slate-600 mt-2">
+        This clears all selected radio choices, flags, and graded results while keeping your currently loaded question bank.
+      </p>
+      <div class="mt-6 flex justify-end gap-2.5">
+        <button
+          type="button"
+          onclick="closeResetModal()"
+          class="px-4 py-2.5 rounded-xl border border-slate-300 text-slate-700 font-semibold text-sm hover:bg-slate-50 transition"
+        >
+          Cancel
+        </button>
+        <button
+          type="button"
+          onclick="confirmResetAnswers()"
+          class="px-4 py-2.5 rounded-xl bg-rose-600 text-white font-bold text-sm hover:bg-rose-700 transition"
+        >
+          Reset Attempt
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden bg-slate-900 text-white text-xs sm:text-sm font-medium px-4 py-3 rounded-xl shadow-lg border border-slate-700 no-print">
+    Copied to clipboard!
+  </div>
+
+  <script>
+    /**
+     * Starter 20-Question JSON Bank aligned with ISC2 CC Domains:
+     * - Security Principles
+     * - Security Governance
+     * - Identity and Access Management Concepts
+     * - Networking and Cloud Security Concepts
+     * - Security Operations and Incident Response
+     */
+    const DEFAULT_QUESTIONS = [
+      {
+        id: 1,
+        domain: 'Security Principles',
+        question: 'A clinic encrypts patient medical records at rest and in transit and restricts access so unauthorized staff cannot view them. Which core security principle is primarily being protected?',
+        options: [
+          'Availability',
+          'Confidentiality',
+          'Integrity',
+          'Non-repudiation'
+        ],
+        answer: 1,
+        explanation: 'Confidentiality ensures sensitive data is disclosed only to authorized individuals and systems. Integrity protects against unauthorized modification, and availability ensures timely access.'
+      },
+      {
+        id: 2,
+        domain: 'Security Principles',
+        question: 'A software vendor publishes a SHA-256 hash alongside an installer download so users can verify the file was not altered in transit. Which security objective does this verify?',
+        options: [
+          'Confidentiality',
+          'Non-repudiation',
+          'Integrity',
+          'Authorization'
+        ],
+        answer: 2,
+        explanation: 'Cryptographic hashes detect any accidental or malicious change to data; even a 1-bit alteration produces a completely different hash digest, preserving integrity.'
+      },
+      {
+        id: 3,
+        domain: 'Security Principles',
+        question: 'An organization buys cyber insurance so that third-party breach response and legal expenses are covered if an incident occurs. Which risk treatment strategy is being used?',
+        options: [
+          'Risk avoidance',
+          'Risk transference',
+          'Risk mitigation',
+          'Risk acceptance'
+        ],
+        answer: 1,
+        explanation: 'Risk transference shifts financial risk impact to an external party such as an insurer. Avoidance eliminates the risky activity, mitigation reduces risk via controls, and acceptance absorbs the risk.'
+      },
+      {
+        id: 4,
+        domain: 'Security Principles',
+        question: 'A development team retires a legacy reporting module with known flaws rather than patching or hosting it anymore. Which risk response does retiring the module represent?',
+        options: [
+          'Risk transference',
+          'Risk acceptance',
+          'Risk avoidance',
+          'Risk sharing'
+        ],
+        answer: 2,
+        explanation: 'Eliminating the activity or system that creates the exposure is risk avoidance.'
+      },
+      {
+        id: 5,
+        domain: 'Security Governance',
+        question: 'Which governance document states high-level executive intent and mandatory organizational rules for protecting information assets?',
+        options: [
+          'Procedure',
+          'Guideline',
+          'Policy',
+          'Workaround'
+        ],
+        answer: 2,
+        explanation: 'Policies set high-level management direction and mandatory requirements. Standards set mandatory technical baselines, guidelines offer optional advice, and procedures provide step-by-step instructions.'
+      },
+      {
+        id: 6,
+        domain: 'Security Governance',
+        question: 'Which functional category of control is represented by restoring a compromised server from a clean backup image after an attack?',
+        options: [
+          'Preventive',
+          'Detective',
+          'Corrective',
+          'Deterrent'
+        ],
+        answer: 2,
+        explanation: 'Corrective controls repair damage and return systems or data to a trusted state after an event occurs.'
+      },
+      {
+        id: 7,
+        domain: 'Security Governance',
+        question: 'Under the ISC2 Code of Ethics, which canon holds the highest priority when ethical duties appear to conflict?',
+        options: [
+          'Provide diligent and competent service to principals',
+          'Protect society, the common good, necessary public trust and confidence, and the infrastructure',
+          'Act honorably, honestly, justly, responsibly, and legally',
+          'Advance and protect the profession'
+        ],
+        answer: 1,
+        explanation: 'Canon 1—protecting society, the common good, public trust, and infrastructure—is the paramount obligation and overrides all other canons.'
+      },
+      {
+        id: 8,
+        domain: 'Security Governance',
+        question: 'A company conducts phishing simulation training and publishes an Acceptable Use Policy. How are these safeguards classified?',
+        options: [
+          'Physical controls',
+          'Technical controls',
+          'Administrative controls',
+          'Compensating controls'
+        ],
+        answer: 2,
+        explanation: 'Policies, standards, procedures, and security training are administrative (managerial) controls that govern people and processes.'
+      },
+      {
+        id: 9,
+        domain: 'Identity and Access Management Concepts',
+        question: 'Granting a billing specialist only read/write access to invoicing tools—and no access to payroll or HR records—demonstrates which principle?',
+        options: [
+          'Least privilege',
+          'Job rotation',
+          'Mandatory access control',
+          'Single sign-on'
+        ],
+        answer: 0,
+        explanation: 'Least privilege restricts users to the minimum permissions required for their specific job responsibilities, limiting potential damage from compromise or error.'
+      },
+      {
+        id: 10,
+        domain: 'Identity and Access Management Concepts',
+        question: 'Requiring one staff member to submit a wire transfer request and a second staff member to approve it enforces which control?',
+        options: [
+          'Privilege creep',
+          'Separation of duties',
+          'Implicit deny',
+          'Rule-based access control'
+        ],
+        answer: 1,
+        explanation: 'Separation of duties divides critical operations across multiple people so no single individual has enough authority to commit and conceal fraud alone.'
+      },
+      {
+        id: 11,
+        domain: 'Identity and Access Management Concepts',
+        question: 'A user signs in with a password and then approves a prompt on a hardware/mobile authenticator app. Why does this qualify as Multi-Factor Authentication (MFA)?',
+        options: [
+          'It combines two different factor types: something you know and something you have',
+          'It uses two secret strings checked by separate servers',
+          'It replaces authorization checks with session tokens',
+          'It relies on biometric traits and security questions'
+        ],
+        answer: 0,
+        explanation: 'True MFA requires factors from distinct categories—here knowledge (password) plus possession (authenticator device/app).'
+      },
+      {
+        id: 12,
+        domain: 'Identity and Access Management Concepts',
+        question: 'When an employee moves from Sales to Finance and retains old Sales permissions that are no longer needed, what risk arises?',
+        options: [
+          'Credential stuffing',
+          'Privilege creep',
+          'Denial of service',
+          'Man-in-the-middle'
+        ],
+        answer: 1,
+        explanation: 'Privilege creep occurs when accumulated permissions from prior roles are not revoked during transfers or role changes.'
+      },
+      {
+        id: 13,
+        domain: 'Networking and Cloud Security Concepts',
+        question: 'Which layer of the OSI model handles logical IP addressing and routing packets between different networks?',
+        options: [
+          'Layer 2 (Data Link)',
+          'Layer 3 (Network)',
+          'Layer 4 (Transport)',
+          'Layer 7 (Application)'
+        ],
+        answer: 1,
+        explanation: 'Layer 3 (Network) is responsible for logical addressing (IPv4/IPv6) and routing across interconnected networks.'
+      },
+      {
+        id: 14,
+        domain: 'Networking and Cloud Security Concepts',
+        question: 'Which protocol operates at the Transport layer to establish a connection and provide reliable, ordered packet delivery?',
+        options: [
+          'UDP',
+          'TCP',
+          'ICMP',
+          'ARP'
+        ],
+        answer: 1,
+        explanation: 'TCP (Transmission Control Protocol) is connection-oriented and uses sequence numbers, acknowledgments, and retransmissions for reliable delivery.'
+      },
+      {
+        id: 15,
+        domain: 'Networking and Cloud Security Concepts',
+        question: 'Why should administrators use SSH instead of Telnet for remote command-line administration?',
+        options: [
+          'SSH operates without IP addresses',
+          'SSH encrypts the session and credentials in transit, whereas Telnet sends traffic in plaintext',
+          'SSH disables firewall filtering automatically',
+          'SSH is only used for wireless networks'
+        ],
+        answer: 1,
+        explanation: 'Telnet transmits commands and credentials in cleartext; SSH encrypts remote shell sessions to protect confidentiality and integrity.'
+      },
+      {
+        id: 16,
+        domain: 'Networking and Cloud Security Concepts',
+        question: 'Where are public-facing servers (such as a public web server) typically isolated so a compromise there does not immediately expose internal databases?',
+        options: [
+          'Screened subnet (DMZ)',
+          'Local loopback interface',
+          'Unencrypted guest Wi-Fi',
+          'Boot sector'
+        ],
+        answer: 0,
+        explanation: 'A screened subnet (DMZ) isolates external-facing hosts from the trusted internal network using firewall policies.'
+      },
+      {
+        id: 17,
+        domain: 'Security Operations and Incident Response',
+        question: 'During a Business Impact Analysis (BIA), which metric defines the maximum tolerable duration of system downtime before severe business harm occurs?',
+        options: [
+          'Recovery Point Objective (RPO)',
+          'Recovery Time Objective (RTO)',
+          'Mean Time Between Failures (MTBF)',
+          'Annualized Rate of Occurrence (ARO)'
+        ],
+        answer: 1,
+        explanation: 'RTO is the target maximum time a system or service can be unavailable after an outage before unacceptable impact occurs.'
+      },
+      {
+        id: 18,
+        domain: 'Security Operations and Incident Response',
+        question: 'A database is backed up every 4 hours, defining the maximum acceptable window of data loss measured backward in time during a recovery. Which metric is this?',
+        options: [
+          'Recovery Point Objective (RPO)',
+          'Recovery Time Objective (RTO)',
+          'Service Level Agreement (SLA)',
+          'Change Advisory Board (CAB)'
+        ],
+        answer: 0,
+        explanation: 'RPO specifies the maximum tolerable amount of data loss measured in time, which governs how frequently backups must occur.'
+      },
+      {
+        id: 19,
+        domain: 'Security Operations and Incident Response',
+        question: 'An analyst disconnects a suspected malware-infected laptop from the corporate network to stop it from spreading to other hosts. Which incident response activity is this?',
+        options: [
+          'Preparation',
+          'Containment',
+          'Lessons learned',
+          'Asset inventory'
+        ],
+        answer: 1,
+        explanation: 'Containment isolates affected systems or segments to stop an active threat from spreading further across the environment.'
+      },
+      {
+        id: 20,
+        domain: 'Security Operations and Incident Response',
+        question: 'Which centralized security platform aggregates logs from firewalls, endpoints, and identity systems to correlate events and generate real-time security alerts?',
+        options: [
+          'SIEM (Security Information and Event Management)',
+          'BIOS/UEFI',
+          'Optical disk drive',
+          'DHCP server'
+        ],
+        answer: 0,
+        explanation: 'A SIEM collects, normalizes, and correlates log events across infrastructure to detect suspicious activity and support incident investigation.'
+      }
+    ];
+
+    /**
+     * Application State
+     */
+    const state = {
+      questions: [],
+      activeDomain: 'all',
+      answers: {},        // { [qId]: 'A' | 'B' | 'C' | 'D' }
+      flagged: new Set(), // Set of qId
+      submitted: false,
+      reviewFilter: 'all', // 'all' | 'wrong' | 'correct' | 'flagged'
+      secondsRemaining: 3600,
+      timerRunning: false,
+      timerStartedEver: false,
+      timerInterval: null
+    };
+
+    /**
+     * Normalize question objects so `answer` supports index (0-3) or letter ('A'-'D' / option text)
+     */
+    function normalizeQuestionBank(rawArray) {
+      if (!Array.isArray(rawArray) || rawArray.length === 0) {
+        throw new Error('JSON must be a non-empty array of question objects.');
+      }
+
+      const letters = ['A', 'B', 'C', 'D'];
+
+      return rawArray.map((item, idx) => {
+        if (!item || typeof item !== 'object') {
+          throw new Error(`Item at index ${idx} must be an object.`);
+        }
+
+        const qText = typeof item.question === 'string' ? item.question.trim() : '';
+        if (!qText) {
+          throw new Error(`Question ${idx + 1} is missing a valid "question" string.`);
+        }
+
+        if (!Array.isArray(item.options) || item.options.length !== 4 || item.options.some(o => typeof o !== 'string' || !o.trim())) {
+          throw new Error(`Question ${idx + 1} must have an "options" array of exactly 4 non-empty strings.`);
+        }
+
+        let correctLetter = null;
+        if (typeof item.answer === 'number' && Number.isInteger(item.answer) && item.answer >= 0 && item.answer <= 3) {
+          correctLetter = letters[item.answer];
+        } else if (typeof item.answer === 'string') {
+          const upper = item.answer.trim().toUpperCase();
+          if (letters.includes(upper)) {
+            correctLetter = upper;
+          } else if (['0', '1', '2', '3'].includes(upper)) {
+            correctLetter = letters[Number(upper)];
+          } else {
+            const matchedIdx = item.options.findIndex(opt => opt.trim().toLowerCase() === item.answer.trim().toLowerCase());
+            if (matchedIdx !== -1) {
+              correctLetter = letters[matchedIdx];
+            }
+          }
+        }
+
+        if (!correctLetter) {
+          throw new Error(`Question ${idx + 1} has an invalid "answer" (${JSON.stringify(item.answer)}). Use 0–3 or "A"–"D".`);
+        }
+
+        const domain = typeof item.domain === 'string' && item.domain.trim()
+          ? item.domain.trim()
+          : 'General CC Domain';
+
+        const explanation = typeof item.explanation === 'string' && item.explanation.trim()
+          ? item.explanation.trim()
+          : 'No explanation provided for this item.';
+
+        const id = (typeof item.id === 'number' || typeof item.id === 'string') && String(item.id).trim() !== ''
+          ? item.id
+          : idx + 1;
+
+        return {
+          id,
+          domain,
+          question: qText,
+          options: item.options.map(o => o.trim()),
+          optionMap: {
+            A: item.options[0].trim(),
+            B: item.options[1].trim(),
+            C: item.options[2].trim(),
+            D: item.options[3].trim()
+          },
+          correct: correctLetter,
+          explanation
+        };
+      });
+    }
+
+    /**
+     * Load a Question Bank into State & Reset Attempt
+     */
+    function loadQuestionBank(rawBank, notifyMessage = null) {
+      const normalized = normalizeQuestionBank(rawBank);
+      state.questions = normalized;
+      state.answers = {};
+      state.flagged.clear();
+      state.activeDomain = 'all';
+      state.submitted = false;
+      state.reviewFilter = 'all';
+
+      document.getElementById('results-dashboard').classList.add('hidden');
+      document.getElementById('bottom-submit-panel').classList.remove('hidden');
+      document.getElementById('jump-unanswered-btn').classList.remove('lg:inline-flex');
+      document.getElementById('jump-unanswered-btn').classList.add('hidden');
+      document.getElementById('top-submit-btn').textContent = 'Submit Exam';
+      document.getElementById('timer-toggle-btn').disabled = false;
+      document.getElementById('timer-reset-btn').disabled = false;
+
+      const count = state.questions.length;
+      document.getElementById('bank-meta-label').textContent = `${count} Questions Loaded`;
+      document.getElementById('total-q-count-header').textContent = count;
+      document.getElementById('hero-q-count').textContent = count;
+
+      updateProgressUI();
+      renderDomainTabs();
+      renderQuestions();
+
+      if (notifyMessage) {
+        showToast(notifyMessage);
+      }
+    }
+
+    /**
+     * Initialize App on Load
+     */
+    window.onload = function () {
+      try {
+        loadQuestionBank(DEFAULT_QUESTIONS);
+      } catch (err) {
+        console.error('Failed to initialize default bank:', err);
+      }
+    };
+
+    /**
+     * Get Unique Domains in Order of Appearance
+     */
+    function getUniqueDomains() {
+      const seen = new Set();
+      const list = [];
+      state.questions.forEach(q => {
+        if (!seen.has(q.domain)) {
+          seen.add(q.domain);
+          list.push(q.domain);
+        }
+      });
+      return list;
+    }
+
+    /**
+     * Render Domain Filter Tabs
+     */
+    function renderDomainTabs() {
+      const tabsEl = document.getElementById('domain-tabs');
+      const uniqueDomains = getUniqueDomains();
+
+      const tabItems = [
+        { id: 'all', label: `All Questions (${state.questions.length})` },
+        ...uniqueDomains.map(d => {
+          const count = state.questions.filter(q => q.domain === d).length;
+          return { id: d, label: `${d} (${count})` };
+        })
+      ];
+
+      tabsEl.innerHTML = tabItems.map(item => {
+        const isActive = state.activeDomain === item.id;
+        const cls = isActive
+          ? 'bg-slate-900 text-white border-slate-900 shadow-2xs'
+          : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50 hover:border-slate-300';
+        const safeArg = item.id === 'all' ? "'all'" : `'${encodeURIComponent(item.id)}'`;
+        return `
+          <button
+            type="button"
+            onclick="selectDomainTab(${safeArg})"
+            class="whitespace-nowrap px-3.5 py-2 rounded-xl border text-xs sm:text-sm font-semibold transition ${cls}"
+          >
+            ${escapeHtml(item.label)}
+          </button>
+        `;
+      }).join('');
+    }
+
+    function selectDomainTab(encodedOrAll) {
+      state.activeDomain = encodedOrAll === 'all' ? 'all' : decodeURIComponent(encodedOrAll);
+      renderDomainTabs();
+      renderQuestions();
+    }
+
+    /**
+     * Render Question Cards
+     */
+    function renderQuestions() {
+      const container = document.getElementById('questions-container');
+
+      const visibleQuestions = state.questions.filter((q, index) => {
+        if (state.activeDomain !== 'all' && q.domain !== state.activeDomain) {
+          return false;
+        }
+        if (state.submitted) {
+          const userAns = state.answers[q.id];
+          const isCorrect = userAns === q.correct;
+          const isWrongOrUnanswered = userAns !== q.correct;
+          const isFlagged = state.flagged.has(q.id);
+
+          if (state.reviewFilter === 'wrong') return isWrongOrUnanswered;
+          if (state.reviewFilter === 'correct') return isCorrect;
+          if (state.reviewFilter === 'flagged') return isFlagged;
+        }
+        return true;
+      });
+
+      if (visibleQuestions.length === 0) {
+        container.innerHTML = `
+          <div class="bg-white rounded-2xl border border-slate-200 p-10 text-center">
+            <p class="text-base font-bold text-slate-800">No questions match the current filter.</p>
+            <p class="text-sm text-slate-500 mt-1">Try switching the review filter or selecting another domain tab.</p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = visibleQuestions.map(q => {
+        const displayNum = state.questions.findIndex(item => item.id === q.id) + 1;
+        const selectedLetter = state.answers[q.id] || null;
+        const isFlagged = state.flagged.has(q.id);
+        const isCorrect = state.submitted && selectedLetter === q.correct;
+
+        let cardBorder = 'border-slate-200';
+        if (state.submitted) {
+          cardBorder = isCorrect
+            ? 'border-emerald-300 ring-1 ring-emerald-200'
+            : 'border-rose-300 ring-1 ring-rose-200';
+        } else if (isFlagged) {
+          cardBorder = 'border-amber-300';
+        }
+
+        let resultBadge = '';
+        if (state.submitted) {
+          if (isCorrect) {
+            resultBadge = `<span class="px-2.5 py-0.5 rounded-md text-xs font-bold bg-emerald-100 text-emerald-800">Correct</span>`;
+          } else if (!selectedLetter) {
+            resultBadge = `<span class="px-2.5 py-0.5 rounded-md text-xs font-bold bg-rose-100 text-rose-800">Unanswered (Wrong)</span>`;
+          } else {
+            resultBadge = `<span class="px-2.5 py-0.5 rounded-md text-xs font-bold bg-rose-100 text-rose-800">Wrong</span>`;
+          }
+        }
+
+        const letters = ['A', 'B', 'C', 'D'];
+        const optionsHtml = letters.map(letter => {
+          const checked = selectedLetter === letter;
+          const isRight = q.correct === letter;
+
+          let rowCls = 'border-slate-200 bg-white hover:bg-slate-50 hover:border-slate-300 cursor-pointer';
+          let badgeCls = 'border-slate-300 bg-white text-slate-700';
+          let pill = '';
+
+          if (!state.submitted) {
+            if (checked) {
+              rowCls = 'border-emerald-600 bg-emerald-50/70 ring-1 ring-emerald-600 cursor-pointer';
+              badgeCls = 'border-emerald-600 bg-emerald-600 text-white';
+            }
+          } else {
+            rowCls = 'border-slate-200 bg-slate-50/60 opacity-80 cursor-default';
+            if (isRight) {
+              rowCls = 'border-emerald-600 bg-emerald-50 ring-1 ring-emerald-600 opacity-100 cursor-default';
+              badgeCls = 'border-emerald-600 bg-emerald-600 text-white';
+              pill = `<span class="ml-auto text-xs font-bold text-emerald-800 bg-emerald-200/80 px-2 py-0.5 rounded-md whitespace-nowrap">Correct Answer</span>`;
+            } else if (checked && !isRight) {
+              rowCls = 'border-rose-500 bg-rose-50 ring-1 ring-rose-500 opacity-100 cursor-default';
+              badgeCls = 'border-rose-600 bg-rose-600 text-white';
+              pill = `<span class="ml-auto text-xs font-bold text-rose-800 bg-rose-200/80 px-2 py-0.5 rounded-md whitespace-nowrap">Your Answer</span>`;
+            }
+          }
+
+          return `
+            <label class="flex items-start sm:items-center gap-3.5 p-3.5 sm:p-4 rounded-xl border transition select-none ${rowCls}">
+              <input
+                type="radio"
+                name="q_radio_${encodeURIComponent(String(q.id))}"
+                value="${letter}"
+                ${checked ? 'checked' : ''}
+                ${state.submitted ? 'disabled' : ''}
+                onchange="onRadioSelect('${encodeURIComponent(String(q.id))}', '${letter}')"
+                class="sr-only"
+              />
+              <span class="w-7 h-7 rounded-full border-2 flex-shrink-0 flex items-center justify-center text-xs font-bold transition ${badgeCls}">
+                ${letter}
+              </span>
+              <span class="text-sm sm:text-[15px] text-slate-800 font-medium leading-snug">
+                ${escapeHtml(q.optionMap[letter])}
+              </span>
+              ${pill}
+            </label>
+          `;
+        }).join('');
+
+        const explanationBlock = state.submitted ? `
+          <div class="mt-4 p-4 rounded-xl bg-slate-900 text-slate-100 text-sm leading-relaxed border border-slate-800">
+            <div class="flex flex-wrap items-center justify-between gap-2 font-bold text-emerald-400 text-xs uppercase tracking-wider mb-1">
+              <span>Explanation &bull; Correct Answer: ${q.correct} (${escapeHtml(q.optionMap[q.correct])})</span>
+              <span class="text-slate-400">Your Selection: ${selectedLetter ? `${selectedLetter} (${escapeHtml(q.optionMap[selectedLetter])})` : 'None'}</span>
+            </div>
+            <p class="text-slate-200 mt-1">${escapeHtml(q.explanation)}</p>
+          </div>
+        ` : '';
+
+        return `
+          <article id="q-card-${encodeURIComponent(String(q.id))}" class="bg-white rounded-2xl border ${cardBorder} shadow-2xs p-5 sm:p-6 transition scroll-mt-24">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="px-2.5 py-1 rounded-lg bg-slate-900 text-white text-xs font-bold">
+                  Question ${displayNum} of ${state.questions.length}
+                </span>
+                <span class="text-xs font-semibold text-slate-600 bg-slate-100 px-2.5 py-1 rounded-lg">
+                  ${escapeHtml(q.domain)}
+                </span>
+                ${resultBadge}
+              </div>
+
+              <button
+                type="button"
+                onclick="toggleFlag('${encodeURIComponent(String(q.id))}')"
+                class="no-print inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1.5 rounded-lg border transition ${
+                  isFlagged
+                    ? 'bg-amber-50 text-amber-800 border-amber-300'
+                    : 'bg-white text-slate-500 border-slate-200 hover:text-slate-800 hover:bg-slate-50'
+                }"
+              >
+                <svg class="w-3.5 h-3.5 ${isFlagged ? 'fill-amber-500 text-amber-600' : 'fill-none'}" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 21v-4m0 0V5a2 2 0 012-2h6.5l1 1H21l-3 6 3 6h-8.5l-1-1H5a2 2 0 00-2 2zm9-13.5V9" />
+                </svg>
+                <span>${isFlagged ? 'Flagged' : 'Flag'}</span>
+              </button>
+            </div>
+
+            <h2 class="text-base sm:text-[17px] font-semibold text-slate-900 leading-relaxed mb-4">
+              ${escapeHtml(q.question)}
+            </h2>
+
+            <div class="space-y-2.5">
+              ${optionsHtml}
+            </div>
+
+            ${explanationBlock}
+          </article>
+        `;
+      }).join('');
+    }
+
+    /**
+     * Handle Radio Selection
+     */
+    function onRadioSelect(encodedId, letter) {
+      if (state.submitted) return;
+      const qId = decodeURIComponent(encodedId);
+      // Match original q.id type (number or string)
+      const qObj = state.questions.find(item => String(item.id) === qId);
+      if (!qObj) return;
+
+      state.answers[qObj.id] = letter;
+      updateProgressUI();
+      renderQuestions();
+    }
+
+    /**
+     * Toggle Question Flag
+     */
+    function toggleFlag(encodedId) {
+      const qIdStr = decodeURIComponent(encodedId);
+      const qObj = state.questions.find(item => String(item.id) === qIdStr);
+      if (!qObj) return;
+
+      if (state.flagged.has(qObj.id)) {
+        state.flagged.delete(qObj.id);
+      } else {
+        state.flagged.add(qObj.id);
+      }
+      updateProgressUI();
+      renderQuestions();
+    }
+
+    /**
+     * Update Progress Bar & Counters
+     */
+    function updateProgressUI() {
+      const total = state.questions.length;
+      const answered = state.questions.filter(q => Boolean(state.answers[q.id])).length;
+      const flagged = state.flagged.size;
+      const pct = total > 0 ? Math.round((answered / total) * 100) : 0;
+
+      document.getElementById('answered-count').textContent = answered;
+      document.getElementById('flagged-count').textContent = flagged;
+      document.getElementById('progress-bar').style.width = `${pct}%`;
+      document.getElementById('bottom-progress-text').textContent =
+        `Answered ${answered} of ${total} questions (${pct}%).`;
+    }
+
+    /**
+     * Jump to Next Unanswered Question
+     */
+    function jumpToNextUnanswered() {
+      const target = state.questions.find(q => !state.answers[q.id]);
+      if (!target) {
+        showToast('All questions in this bank have been answered!');
+        return;
+      }
+
+      if (state.activeDomain !== 'all' && target.domain !== state.activeDomain) {
+        state.activeDomain = 'all';
+        renderDomainTabs();
+        renderQuestions();
+      }
+
+      setTimeout(() => {
+        const card = document.getElementById(`q-card-${encodeURIComponent(String(target.id))}`);
+        if (card) {
+          card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          card.classList.add('ring-2', 'ring-amber-400');
+          setTimeout(() => card.classList.remove('ring-2', 'ring-amber-400'), 1400);
+        }
+      }, 50);
+    }
+
+    /**
+     * Timer Controls
+     */
+    function toggleTimer() {
+      const btn = document.getElementById('timer-toggle-btn');
+      if (state.timerRunning) {
+        clearInterval(state.timerInterval);
+        state.timerRunning = false;
+        btn.textContent = 'Resume';
+      } else {
+        state.timerRunning = true;
+        state.timerStartedEver = true;
+        btn.textContent = 'Pause';
+        state.timerInterval = setInterval(() => {
+          if (state.secondsRemaining > 0) {
+            state.secondsRemaining--;
+            renderTimer();
+          } else {
+            clearInterval(state.timerInterval);
+            state.timerRunning = false;
+            btn.textContent = 'Done';
+            showToast('60-minute timer finished.');
+          }
+        }, 1000);
+      }
+    }
+
+    function resetTimer() {
+      clearInterval(state.timerInterval);
+      state.timerRunning = false;
+      state.timerStartedEver = false;
+      state.secondsRemaining = 3600;
+      document.getElementById('timer-toggle-btn').textContent = 'Start';
+      renderTimer();
+    }
+
+    function renderTimer() {
+      const mins = Math.floor(state.secondsRemaining / 60);
+      const secs = state.secondsRemaining % 60;
+      const el = document.getElementById('timer-display');
+      el.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+      if (state.secondsRemaining <= 300) {
+        el.classList.add('text-rose-600');
+        el.classList.remove('text-slate-800');
+      } else {
+        el.classList.remove('text-rose-600');
+        el.classList.add('text-slate-800');
+      }
+    }
+
+    /**
+     * Submit Exam Flow
+     */
+    function handleSubmitClick() {
+      if (state.submitted) {
+        document.getElementById('results-dashboard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        return;
+      }
+
+      const answered = state.questions.filter(q => Boolean(state.answers[q.id])).length;
+      const unanswered = state.questions.length - answered;
+
+      if (unanswered > 0) {
+        document.getElementById('unanswered-modal-text').textContent =
+          `You have ${unanswered} unanswered question${unanswered === 1 ? '' : 's'} remaining. Unanswered items will be counted as incorrect when graded.`;
+        const modal = document.getElementById('unanswered-modal');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      } else {
+        gradeExam();
+      }
+    }
+
+    function closeUnansweredModal() {
+      const modal = document.getElementById('unanswered-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    /**
+     * Grade Exam & Build Results + Extraction Data
+     */
+    function gradeExam() {
+      state.submitted = true;
+      state.activeDomain = 'all';
+      state.reviewFilter = 'all';
+
+      if (state.timerRunning) {
+        clearInterval(state.timerInterval);
+        state.timerRunning = false;
+      }
+      document.getElementById('timer-toggle-btn').disabled = true;
+      document.getElementById('timer-reset-btn').disabled = true;
+      document.getElementById('top-submit-btn').textContent = 'View Score';
+      document.getElementById('bottom-submit-panel').classList.add('hidden');
+
+      const total = state.questions.length;
+      const correctCount = state.questions.filter(q => state.answers[q.id] === q.correct).length;
+      const wrongCount = total - correctCount;
+      const answeredCount = state.questions.filter(q => Boolean(state.answers[q.id])).length;
+      const pct = total > 0 ? Math.round((correctCount / total) * 100) : 0;
+      const passed = pct >= 70;
+
+      document.getElementById('final-score-fraction').textContent = `${correctCount} / ${total}`;
+      document.getElementById('final-score-percent').textContent = `(${pct}%)`;
+      document.getElementById('wrong-count-stat').textContent = wrongCount;
+      document.getElementById('correct-count-stat').textContent = `${correctCount} correct`;
+      document.getElementById('completion-stat').textContent = `${answeredCount} / ${total} Answered`;
+
+      if (state.timerStartedEver) {
+        const spent = 3600 - state.secondsRemaining;
+        const m = Math.floor(spent / 60);
+        const s = spent % 60;
+        document.getElementById('time-elapsed-stat').textContent = `Elapsed: ${m}m ${s}s`;
+      } else {
+        document.getElementById('time-elapsed-stat').textContent = 'Untimed session';
+      }
+
+      const passBadge = document.getElementById('pass-fail-badge');
+      if (passed) {
+        passBadge.textContent = `PASS (${pct}% >= 70%)`;
+        passBadge.className = 'px-3.5 py-1.5 rounded-xl text-sm font-extrabold uppercase tracking-wide bg-emerald-500 text-slate-950';
+      } else {
+        passBadge.textContent = `BELOW 70% (${pct}%)`;
+        passBadge.className = 'px-3.5 py-1.5 rounded-xl text-sm font-extrabold uppercase tracking-wide bg-amber-400 text-slate-950';
+      }
+
+      const tierLabel = document.getElementById('readiness-tier-label');
+      const tierDesc = document.getElementById('readiness-tier-desc');
+      if (pct >= 85) {
+        tierLabel.textContent = 'Strong Exam Readiness';
+        tierLabel.className = 'mt-2 text-lg font-extrabold text-emerald-700';
+        tierDesc.textContent = 'High mastery; focus only on isolated missed items.';
+      } else if (pct >= 70) {
+        tierLabel.textContent = 'Passing Benchmark Met';
+        tierLabel.className = 'mt-2 text-lg font-extrabold text-amber-700';
+        tierDesc.textContent = 'Meets 70% threshold; review missed questions and weak domains.';
+      } else {
+        tierLabel.textContent = 'Targeted Review Needed';
+        tierLabel.className = 'mt-2 text-lg font-extrabold text-rose-700';
+        tierDesc.textContent = 'Extract wrong answers below to build a focused study list.';
+      }
+
+      // Per-domain table
+      const domains = getUniqueDomains();
+      const weakDomains = [];
+      const tbody = document.getElementById('domain-breakdown-body');
+
+      tbody.innerHTML = domains.map(dom => {
+        const dQs = state.questions.filter(q => q.domain === dom);
+        const dCorrect = dQs.filter(q => state.answers[q.id] === q.correct).length;
+        const dTotal = dQs.length;
+        const dPct = dTotal > 0 ? Math.round((dCorrect / dTotal) * 100) : 0;
+        const dPass = dPct >= 70;
+        if (!dPass) weakDomains.push(`${dom} (${dPct}%)`);
+
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="py-3.5 px-4 font-semibold text-slate-900">${escapeHtml(dom)}</td>
+            <td class="py-3.5 px-4 text-center font-bold text-slate-800">${dCorrect} / ${dTotal}</td>
+            <td class="py-3.5 px-4 text-center font-bold ${dPass ? 'text-emerald-700' : 'text-rose-600'}">${dPct}%</td>
+            <td class="py-3.5 px-4">
+              <div class="w-full max-w-[150px] h-2.5 bg-slate-200 rounded-full overflow-hidden">
+                <div class="h-full ${dPass ? 'bg-emerald-600' : 'bg-rose-500'}" style="width: ${dPct}%"></div>
+              </div>
+            </td>
+            <td class="py-3.5 px-4 text-right">
+              <span class="inline-flex px-2.5 py-0.5 rounded-md text-xs font-bold ${
+                dPass ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'
+              }">
+                ${dPass ? 'On Track' : 'Needs Review'}
+              </span>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      document.getElementById('weak-domains-summary').textContent = weakDomains.length > 0
+        ? `Weak Domains (<70%): ${weakDomains.join(', ')}`
+        : 'All domains at or above 70%!';
+
+      // Update review filter counts
+      document.getElementById('count-review-all').textContent = total;
+      document.getElementById('count-review-wrong').textContent = wrongCount;
+      document.getElementById('count-review-correct').textContent = correctCount;
+      document.getElementById('count-review-flagged').textContent = state.flagged.size;
+      syncReviewFilterButtonStyles();
+
+      const dash = document.getElementById('results-dashboard');
+      dash.classList.remove('hidden');
+
+      renderDomainTabs();
+      renderQuestions();
+      dash.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function setReviewFilter(mode) {
+      state.reviewFilter = mode;
+      syncReviewFilterButtonStyles();
+      renderQuestions();
+    }
+
+    function syncReviewFilterButtonStyles() {
+      const map = {
+        all: 'filter-review-all',
+        wrong: 'filter-review-wrong',
+        correct: 'filter-review-correct',
+        flagged: 'filter-review-flagged'
+      };
+      Object.entries(map).forEach(([mode, btnId]) => {
+        const btn = document.getElementById(btnId);
+        if (!btn) return;
+        if (state.reviewFilter === mode) {
+          btn.className = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-2xs transition';
+        } else {
+          btn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition';
+        }
+      });
+    }
+
+    /**
+     * Extract Wrong / Unanswered Items Helper
+     */
+    function getWrongItems() {
+      const items = [];
+      state.questions.forEach((q, idx) => {
+        const userAns = state.answers[q.id] || null;
+        if (userAns !== q.correct) {
+          items.push({
+            questionNumber: idx + 1,
+            id: q.id,
+            domain: q.domain,
+            question: q.question,
+            options: q.options,
+            selectedAnswer: userAns,
+            selectedOptionText: userAns ? q.optionMap[userAns] : 'Unanswered',
+            correctAnswer: q.correct,
+            correctOptionText: q.optionMap[q.correct],
+            explanation: q.explanation
+          });
+        }
+      });
+      return items;
+    }
+
+    /**
+     * Copy Wrong Answers as Markdown Study List
+     */
+    function copyWrongAnswersMarkdown() {
+      const wrong = getWrongItems();
+      if (wrong.length === 0) {
+        showToast('No wrong answers to extract—she got 100%!');
+        return;
+      }
+
+      const lines = [
+        '# ISC2 CC Practice Exam — Wrong Answers Study List',
+        `Missed / Unanswered Count: ${wrong.length} of ${state.questions.length}`,
+        ''
+      ];
+
+      wrong.forEach((item, i) => {
+        lines.push(`## ${i + 1}. [Q${item.questionNumber}] ${item.domain}`);
+        lines.push(`**Question:** ${item.question}`);
+        lines.push(`- **Her Answer:** ${item.selectedAnswer ? `${item.selectedAnswer} — ${item.selectedOptionText}` : 'Unanswered'}`);
+        lines.push(`- **Correct Answer:** ${item.correctAnswer} — ${item.correctOptionText}`);
+        lines.push(`- **Explanation:** ${item.explanation}`);
+        lines.push('');
+      });
+
+      copyToClipboard(lines.join('\n'), `Copied ${wrong.length} wrong answer(s) as Markdown!`);
+    }
+
+    /**
+     * Download Wrong Answers as JSON
+     */
+    function downloadWrongAnswersJson() {
+      const wrong = getWrongItems();
+      if (wrong.length === 0) {
+        showToast('No wrong answers to download—she answered every question correctly!');
+        return;
+      }
+
+      const payload = {
+        generatedAt: new Date().toISOString(),
+        totalExamQuestions: state.questions.length,
+        missedCount: wrong.length,
+        wrongQuestions: wrong
+      };
+
+      triggerFileDownload(
+        JSON.stringify(payload, null, 2),
+        'isc2-cc-wrong-answers-review.json',
+        'application/json'
+      );
+      showToast(`Downloaded ${wrong.length} wrong answer(s) as JSON.`);
+    }
+
+    /**
+     * Download Full Exam Report (.md)
+     */
+    function downloadFullReportMarkdown() {
+      const total = state.questions.length;
+      const correctCount = state.questions.filter(q => state.answers[q.id] === q.correct).length;
+      const pct = total > 0 ? Math.round((correctCount / total) * 100) : 0;
+      const wrong = getWrongItems();
+
+      const lines = [
+        '# ISC2 CC Practice Exam — Full Results Report',
+        `- **Score:** ${correctCount} / ${total} (${pct}%)`,
+        `- **Benchmark (70%):** ${pct >= 70 ? 'PASSED' : 'NEEDS MORE REVIEW'}`,
+        `- **Wrong / Unanswered:** ${wrong.length}`,
+        '',
+        '## Domain Breakdown'
+      ];
+
+      getUniqueDomains().forEach(dom => {
+        const dQs = state.questions.filter(q => q.domain === dom);
+        const dCorr = dQs.filter(q => state.answers[q.id] === q.correct).length;
+        const dPct = dQs.length > 0 ? Math.round((dCorr / dQs.length) * 100) : 0;
+        lines.push(`- **${dom}:** ${dCorr}/${dQs.length} (${dPct}%)`);
+      });
+
+      lines.push('', '## Missed / Unanswered Questions to Review');
+      if (wrong.length === 0) {
+        lines.push('- None! All questions were answered correctly.');
+      } else {
+        wrong.forEach(w => {
+          lines.push(`- **Q${w.questionNumber} (${w.domain}):** ${w.question}`);
+          lines.push(`  - Your Choice: ${w.selectedAnswer ? `${w.selectedAnswer} (${w.selectedOptionText})` : 'Unanswered'} | Correct: ${w.correctAnswer} (${w.correctOptionText})`);
+          lines.push(`  - Explanation: ${w.explanation}`);
+        });
+      }
+
+      triggerFileDownload(lines.join('\n'), 'isc2-cc-exam-report.md', 'text/markdown');
+      showToast('Downloaded full exam report (.md).');
+    }
+
+    /**
+     * JSON Import / Edit Drawer Functions
+     */
+    function openJsonDrawer() {
+      const exportReady = state.questions.map((q, idx) => ({
+        id: q.id ?? idx + 1,
+        domain: q.domain,
+        question: q.question,
+        options: q.options,
+        answer: ['A', 'B', 'C', 'D'].indexOf(q.correct),
+        explanation: q.explanation
+      }));
+      document.getElementById('json-editor-textarea').value = JSON.stringify(exportReady, null, 2);
+      hideJsonValidationMsg();
+
+      const drawer = document.getElementById('json-drawer');
+      drawer.classList.remove('hidden');
+    }
+
+    function closeJsonDrawer() {
+      document.getElementById('json-drawer').classList.add('hidden');
+    }
+
+    function validateAndLoadJson() {
+      const rawText = document.getElementById('json-editor-textarea').value;
+      try {
+        const parsed = JSON.parse(rawText);
+        loadQuestionBank(parsed, `Loaded ${parsed.length} question(s) from JSON!`);
+        closeJsonDrawer();
+      } catch (err) {
+        showJsonValidationMsg(err.message || 'Invalid JSON syntax.', true);
+      }
+    }
+
+    function copySampleTemplate() {
+      const sample = [
+        {
+          id: 1,
+          domain: 'Security Principles',
+          question: 'Which principle ensures data is not altered in an unauthorized manner?',
+          options: ['Confidentiality', 'Integrity', 'Availability', 'Non-repudiation'],
+          answer: 1,
+          explanation: 'Integrity protects the accuracy and completeness of data against unauthorized modification.'
+        }
+      ];
+      copyToClipboard(JSON.stringify(sample, null, 2), 'Copied sample JSON template!');
+    }
+
+    function downloadCurrentBankJson() {
+      const exportReady = state.questions.map((q, idx) => ({
+        id: q.id ?? idx + 1,
+        domain: q.domain,
+        question: q.question,
+        options: q.options,
+        answer: ['A', 'B', 'C', 'D'].indexOf(q.correct),
+        explanation: q.explanation
+      }));
+      triggerFileDownload(
+        JSON.stringify(exportReady, null, 2),
+        'isc2-cc-question-bank.json',
+        'application/json'
+      );
+      showToast('Downloaded current question bank (.json).');
+    }
+
+    function restoreDefaultBank() {
+      loadQuestionBank(DEFAULT_QUESTIONS, 'Restored default 20-question ISC2 CC bank.');
+      document.getElementById('json-editor-textarea').value = JSON.stringify(DEFAULT_QUESTIONS, null, 2);
+      hideJsonValidationMsg();
+    }
+
+    function showJsonValidationMsg(msg, isError) {
+      const el = document.getElementById('json-validation-msg');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      el.className = isError
+        ? 'p-3.5 rounded-xl text-xs font-semibold bg-rose-50 text-rose-800 border border-rose-200'
+        : 'p-3.5 rounded-xl text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200';
+    }
+
+    function hideJsonValidationMsg() {
+      const el = document.getElementById('json-validation-msg');
+      el.classList.add('hidden');
+    }
+
+    /**
+     * File Picker & Drag-and-Drop Handlers
+     */
+    function handleFileSelect(event) {
+      const file = event.target.files && event.target.files[0];
+      if (file) readJsonFile(file);
+      event.target.value = '';
+    }
+
+    function handleDragOver(e) {
+      e.preventDefault();
+      document.getElementById('drop-zone').classList.add('border-emerald-500', 'bg-emerald-50/50');
+    }
+
+    function handleDragLeave(e) {
+      e.preventDefault();
+      document.getElementById('drop-zone').classList.remove('border-emerald-500', 'bg-emerald-50/50');
+    }
+
+    function handleFileDrop(e) {
+      e.preventDefault();
+      document.getElementById('drop-zone').classList.remove('border-emerald-500', 'bg-emerald-50/50');
+      const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+      if (file) readJsonFile(file);
+    }
+
+    function readJsonFile(file) {
+      const reader = new FileReader();
+      reader.onload = function (evt) {
+        const text = String(evt.target.result || '');
+        document.getElementById('json-editor-textarea').value = text;
+        try {
+          const parsed = JSON.parse(text);
+          loadQuestionBank(parsed, `Imported ${parsed.length} question(s) from "${file.name}"!`);
+          closeJsonDrawer();
+        } catch (err) {
+          showJsonValidationMsg(`Error in "${file.name}": ${err.message}`, true);
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    /**
+     * Reset Attempt Modal Handlers
+     */
+    function openResetModal() {
+      const modal = document.getElementById('reset-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeResetModal() {
+      const modal = document.getElementById('reset-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function confirmResetAnswers() {
+      closeResetModal();
+      loadQuestionBank(
+        state.questions.map((q, idx) => ({
+          id: q.id ?? idx + 1,
+          domain: q.domain,
+          question: q.question,
+          options: q.options,
+          answer: ['A', 'B', 'C', 'D'].indexOf(q.correct),
+          explanation: q.explanation
+        })),
+        'Exam attempt reset.'
+      );
+      resetTimer();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    /**
+     * Utility: Download Blob File
+     */
+    function triggerFileDownload(content, filename, mimeType) {
+      const blob = new Blob([content], { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    /**
+     * Utility: Clipboard Copy with execCommand fallback for iFrame environments
+     */
+    function copyToClipboard(text, successMsg) {
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        navigator.clipboard.writeText(text)
+          .then(() => showToast(successMsg))
+          .catch(() => fallbackCopy(text, successMsg));
+      } else {
+        fallbackCopy(text, successMsg);
+      }
+    }
+
+    function fallbackCopy(text, successMsg) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast(successMsg);
+      } catch (e) {
+        showToast('Could not copy automatically.');
+      }
+      document.body.removeChild(ta);
+    }
+
+    /**
+     * Utility: Toast Banner
+     */
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.add('hidden'), 3000);
+    }
+
+    /**
+     * Utility: HTML Escape
+     */
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+  </script>
+</body>
+</html>
